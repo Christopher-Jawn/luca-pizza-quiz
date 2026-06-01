@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { PIZZAS } from './data/pizzas'
 import type { Pizza, Ingredient } from './data/pizzas'
 import { cn } from '@/lib/utils'
@@ -62,61 +63,50 @@ function persistStruggles(results: PizzaResult[]) {
   localStorage.setItem(LS_KEY, JSON.stringify(existing))
 }
 
-// ─── Shared UI ────────────────────────────────────────────────────────────────
+// ─── Shared UI primitives ─────────────────────────────────────────────────────
 
 function Header() {
   return (
-    <header className="bg-charcoal px-6 py-5 shrink-0">
-      <p className="font-dm-mono text-gold text-[10px] uppercase tracking-[0.3em] mb-1">
+    <header className="bg-[#1a1612] border-b border-[#c8952a]/35 px-6 pt-5 pb-6 shrink-0">
+      <p className="font-dm-mono text-[#c8952a]/75 text-[9px] uppercase tracking-[0.45em] mb-3">
         Lancaster, PA
       </p>
-      <h1 className="font-playfair text-cream text-[26px] leading-none">
-        Pizzeria <em>LUCA</em>
+      <h1 className="font-playfair text-[#f5f0e8] text-[30px] leading-none">
+        Pizzeria{' '}
+        <em className="italic font-semibold">LUCA</em>
       </h1>
     </header>
+  )
+}
+
+function Ornament() {
+  return (
+    <div className="flex items-center gap-3 py-1">
+      <div className="flex-1 h-px bg-[#1a1612]/15" />
+      <span className="font-playfair text-[#c8952a] text-sm leading-none select-none">✦</span>
+      <div className="flex-1 h-px bg-[#1a1612]/15" />
+    </div>
   )
 }
 
 function TypeBadge({ type }: { type: 'bianco' | 'rosso' }) {
   return (
     <span className={cn(
-      'font-dm-mono text-[9px] uppercase tracking-[0.2em] px-2 py-0.5 border',
+      'font-dm-mono text-[9px] uppercase tracking-[0.25em] px-2 py-1 border',
       type === 'bianco'
-        ? 'text-gold border-gold/50 bg-gold/10'
-        : 'text-rust border-rust/50 bg-rust/10'
+        ? 'text-[#c8952a] border-[#c8952a]/45 bg-[#c8952a]/8'
+        : 'text-[#c44b2b] border-[#c44b2b]/45 bg-[#c44b2b]/8'
     )}>
       {type}
     </span>
   )
 }
 
-function PrimaryButton({
-  onClick,
-  disabled,
-  children,
-  variant = 'rust',
-}: {
-  onClick: () => void
-  disabled?: boolean
-  children: React.ReactNode
-  variant?: 'rust' | 'charcoal'
-}) {
+function Label({ children }: { children: ReactNode }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={cn(
-        'w-full py-4 text-sm font-medium uppercase tracking-[0.15em] font-dm-sans transition-colors',
-        disabled
-          ? 'bg-charcoal/10 text-charcoal/30 cursor-not-allowed'
-          : variant === 'rust'
-            ? 'bg-rust text-cream hover:bg-[#b03f21] cursor-pointer'
-            : 'bg-charcoal text-cream hover:bg-[#2d2823] cursor-pointer'
-      )}
-    >
+    <p className="font-dm-mono text-[9px] uppercase tracking-[0.3em] text-[#6b4423]/70">
       {children}
-    </button>
+    </p>
   )
 }
 
@@ -179,6 +169,14 @@ export default function App() {
     }
   }
 
+  const shell = (children: ReactNode) => (
+    <div className="min-h-screen bg-[#f5f0e8]">
+      <div className="max-w-[480px] mx-auto min-h-screen flex flex-col shadow-[0_0_60px_rgba(26,22,18,0.08)]">
+        {children}
+      </div>
+    </div>
+  )
+
   // ── Start ──────────────────────────────────────────────────────────────────
 
   if (phase === 'start') {
@@ -189,64 +187,75 @@ export default function App() {
       .map(([id, count]) => ({ p: PIZZAS.find(x => x.id === id), count }))
       .filter((x): x is { p: Pizza; count: number } => x.p !== undefined)
 
-    return (
-      <div className="min-h-screen bg-cream">
-        <div className="max-w-[480px] mx-auto min-h-screen flex flex-col">
-          <Header />
+    return shell(
+      <>
+        <Header />
 
-          <div className="flex-1 flex flex-col px-6 py-8 gap-7">
+        <div className="flex-1 flex flex-col px-7 py-10 gap-8">
 
-            <div>
-              <h2 className="font-playfair text-charcoal text-[22px] leading-snug">
-                Can you name every<br />ingredient?
-              </h2>
-              <p className="font-dm-sans text-brown text-sm mt-2">
-                72-hour fermented dough · 15 handmade pizzas
-              </p>
-            </div>
+          {/* Hero text */}
+          <div>
+            <h2 className="font-playfair text-[#1a1612] text-[26px] leading-snug">
+              Can you name every<br />ingredient?
+            </h2>
+            <p className="font-dm-sans text-[#6b4423] text-sm mt-2.5 leading-relaxed">
+              72-hour fermented dough. 15 handmade pizzas.
+              <br />Each one baked to order.
+            </p>
+          </div>
 
-            <div className="border-t border-charcoal/15" />
+          <Ornament />
 
-            <div className="space-y-3">
-              <p className="font-dm-mono text-[10px] uppercase tracking-[0.2em] text-brown">
-                How it works
-              </p>
-              <ul className="space-y-2.5">
-                {[
-                  'A pizza name is shown',
-                  'Select every ingredient it contains',
-                  'Wrong picks deduct one point',
-                ].map(rule => (
-                  <li key={rule} className="flex items-start gap-3 font-dm-sans text-sm text-charcoal">
-                    <span className="mt-[7px] w-1 h-1 rounded-full bg-rust shrink-0" />
-                    {rule}
-                  </li>
-                ))}
-              </ul>
-            </div>
+          {/* Rules */}
+          <div className="space-y-4">
+            <Label>How it works</Label>
+            <ul className="space-y-3.5">
+              {[
+                ['01', 'A pizza name is shown'],
+                ['02', 'Select every ingredient it contains'],
+                ['03', 'Wrong picks deduct one point'],
+              ].map(([num, rule]) => (
+                <li key={num} className="flex items-baseline gap-3">
+                  <span className="font-dm-mono text-[10px] text-[#c8952a]/60 shrink-0">{num}</span>
+                  <span className="font-dm-sans text-sm text-[#1a1612]">{rule}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-            {topStruggles.length > 0 && (
-              <div className="border border-charcoal/20 p-4 space-y-3">
-                <p className="font-dm-mono text-[10px] uppercase tracking-[0.2em] text-brown">
-                  Your weak spots
-                </p>
-                {topStruggles.map(({ p, count }) => (
-                  <div key={p.id} className="flex items-center justify-between">
-                    <span className="font-dm-sans text-sm text-charcoal">{p.name}</span>
-                    <span className="font-dm-mono text-xs text-rust">{count}× missed</span>
-                  </div>
-                ))}
+          {/* Weak spots */}
+          {topStruggles.length > 0 && (
+            <>
+              <Ornament />
+              <div className="space-y-4">
+                <Label>Your weak spots</Label>
+                <div className="space-y-3">
+                  {topStruggles.map(({ p, count }) => (
+                    <div key={p.id} className="flex items-center justify-between">
+                      <span className="font-playfair text-[#1a1612] text-[16px] italic">{p.name}</span>
+                      <span className="font-dm-mono text-[10px] text-[#c44b2b]">{count}× missed</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            )}
+            </>
+          )}
 
-            <div className="mt-auto">
-              <PrimaryButton onClick={startQuiz} variant="rust">
-                Begin Quiz
-              </PrimaryButton>
-            </div>
+          {/* CTA */}
+          <div className="mt-auto pt-4 space-y-3">
+            <button
+              type="button"
+              onClick={startQuiz}
+              className="w-full border border-[#1a1612]/70 text-[#1a1612] py-4 font-dm-mono text-[11px] uppercase tracking-[0.35em] hover:bg-[#1a1612] hover:text-[#f5f0e8] transition-all duration-300 cursor-pointer"
+            >
+              Begin Quiz
+            </button>
+            <p className="font-dm-mono text-[9px] text-center text-[#6b4423]/50 uppercase tracking-[0.2em]">
+              {PIZZAS.length} pizzas · scored
+            </p>
           </div>
         </div>
-      </div>
+      </>
     )
   }
 
@@ -255,73 +264,80 @@ export default function App() {
   if (phase === 'question' && pizza) {
     const progress = ((idx + 1) / order.length) * 100
 
-    return (
-      <div className="min-h-screen bg-cream">
-        <div className="max-w-[480px] mx-auto min-h-screen flex flex-col">
-          <Header />
+    return shell(
+      <>
+        <Header />
 
-          {/* Progress bar */}
-          <div className="bg-charcoal/8 h-[3px] shrink-0">
-            <div
-              className="bg-rust h-[3px] transition-all duration-500"
-              style={{ width: `${progress}%` }}
-            />
+        {/* Progress bar — gold fill on charcoal track */}
+        <div className="bg-[#1a1612]/12 h-[2px] shrink-0">
+          <div
+            className="bg-[#c8952a] h-[2px] transition-all duration-500"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+
+        <div className="flex-1 flex flex-col px-7 py-6 gap-6">
+
+          {/* Meta row */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <TypeBadge type={pizza.type} />
+              <span className="font-dm-mono text-[10px] text-[#6b4423]/60">${pizza.price}</span>
+            </div>
+            <span className="font-dm-mono text-[10px] text-[#6b4423]/70">
+              {idx + 1} <span className="opacity-40">/</span> {order.length}
+              <span className="ml-3 text-[#1a1612]">{runningScore}<span className="opacity-40"> pts</span></span>
+            </span>
           </div>
 
-          <div className="flex-1 flex flex-col px-6 py-5 gap-5">
+          {/* Pizza name — hero element */}
+          <div className="border-b border-[#1a1612]/12 pb-6">
+            <h2 className="font-playfair text-[#1a1612] text-[48px] leading-[1.05] -tracking-[0.01em]">
+              {pizza.name}
+            </h2>
+            <p className="font-dm-sans text-[#6b4423]/70 text-[12px] mt-3 uppercase tracking-[0.12em]">
+              Select every ingredient on this pizza
+            </p>
+          </div>
 
-            {/* Counter + running score */}
-            <div className="flex items-center justify-between">
-              <span className="font-dm-mono text-[11px] uppercase tracking-[0.15em] text-brown">
-                Pizza {idx + 1} of {order.length}
-              </span>
-              <span className="font-dm-mono text-[11px] text-brown">
-                {runningScore} / {runningMax} pts
-              </span>
-            </div>
+          {/* Ingredient grid */}
+          <div className="grid grid-cols-3 gap-2">
+            {options.map(ing => (
+              <button
+                key={ing.name}
+                type="button"
+                onClick={() => toggle(ing.name)}
+                className={cn(
+                  'border px-2.5 py-4 text-[11px] text-center leading-snug font-dm-sans',
+                  'transition-all duration-150 cursor-pointer select-none',
+                  selected.has(ing.name)
+                    ? 'bg-[#1a1612] text-[#f5f0e8] border-[#1a1612]'
+                    : 'bg-[#f5f0e8] text-[#1a1612] border-[#6b4423]/25 hover:border-[#6b4423]/55 hover:bg-white/50'
+                )}
+              >
+                {ing.name}
+              </button>
+            ))}
+          </div>
 
-            {/* Pizza title */}
-            <div className="pb-4 border-b border-charcoal/15">
-              <div className="flex items-center gap-2 mb-2">
-                <TypeBadge type={pizza.type} />
-                <span className="font-dm-mono text-[11px] text-brown">${pizza.price}</span>
-              </div>
-              <h2 className="font-playfair text-charcoal text-[32px] leading-none">
-                {pizza.name}
-              </h2>
-              <p className="font-dm-sans text-brown text-xs mt-2">
-                Select every ingredient on this pizza
-              </p>
-            </div>
-
-            {/* Ingredient grid */}
-            <div className="grid grid-cols-3 gap-2">
-              {options.map(ing => (
-                <button
-                  key={ing.name}
-                  type="button"
-                  onClick={() => toggle(ing.name)}
-                  className={cn(
-                    'border px-2 py-3 text-[11px] text-center leading-tight font-dm-sans',
-                    'transition-all duration-150 cursor-pointer select-none',
-                    selected.has(ing.name)
-                      ? 'bg-charcoal text-cream border-charcoal'
-                      : 'bg-cream text-charcoal border-charcoal/25 hover:border-charcoal/55 hover:bg-white/60'
-                  )}
-                >
-                  {ing.name}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-auto pt-2">
-              <PrimaryButton onClick={submit} disabled={selected.size === 0} variant="rust">
-                Submit Answer
-              </PrimaryButton>
-            </div>
+          {/* Submit */}
+          <div className="mt-auto">
+            <button
+              type="button"
+              onClick={submit}
+              disabled={selected.size === 0}
+              className={cn(
+                'w-full py-4 font-dm-mono text-[11px] uppercase tracking-[0.35em] transition-all duration-200',
+                selected.size > 0
+                  ? 'bg-[#c44b2b] text-[#f5f0e8] cursor-pointer hover:bg-[#b03f21]'
+                  : 'bg-[#1a1612]/8 text-[#1a1612]/25 cursor-not-allowed'
+              )}
+            >
+              Submit Answer
+            </button>
           </div>
         </div>
-      </div>
+      </>
     )
   }
 
@@ -332,91 +348,98 @@ export default function App() {
     const isPerfect = wrongHits.length === 0 && missed.length === 0
 
     function cardClass(name: string): string {
-      if (correctHits.includes(name)) return 'bg-[#edf5e1] border-[#5a8a2e] text-[#3a5a1c]'
-      if (wrongHits.includes(name))   return 'bg-rust/8 border-rust text-rust'
-      if (missed.includes(name))      return 'bg-gold/10 border-gold/70 text-[#7a5a10]'
-      return 'bg-cream/60 border-charcoal/12 text-charcoal/35'
+      if (correctHits.includes(name)) return 'bg-[#eef5e4] border-[#5a8a2e] text-[#3a5a1c]'
+      if (wrongHits.includes(name))   return 'bg-[#c44b2b]/8 border-[#c44b2b] text-[#c44b2b]'
+      if (missed.includes(name))      return 'bg-[#c8952a]/10 border-[#c8952a]/70 text-[#7a5510]'
+      return 'bg-[#f5f0e8]/50 border-[#1a1612]/8 text-[#1a1612]/22 opacity-40'
     }
 
-    return (
-      <div className="min-h-screen bg-cream">
-        <div className="max-w-[480px] mx-auto min-h-screen flex flex-col">
-          <Header />
+    return shell(
+      <>
+        <Header />
 
-          <div className="flex-1 flex flex-col px-6 py-5 gap-5">
+        <div className="flex-1 flex flex-col px-7 py-6 gap-6">
 
-            {/* Result header */}
-            <div className="pb-4 border-b border-charcoal/15">
-              <div className="flex items-center gap-2 mb-2">
-                <TypeBadge type={reviewResult.pizza.type} />
-              </div>
-              <h2 className="font-playfair text-charcoal text-[32px] leading-none">
-                {reviewResult.pizza.name}
-              </h2>
+          {/* Result header */}
+          <div className="border-b border-[#1a1612]/12 pb-6">
+            <div className="flex items-start justify-between gap-2 mb-3">
+              <TypeBadge type={reviewResult.pizza.type} />
+              {isPerfect && (
+                <span className="font-dm-mono text-[9px] uppercase tracking-[0.25em] text-[#5a8a2e]">
+                  Perfect
+                </span>
+              )}
+            </div>
 
-              <div className="flex items-baseline gap-2 mt-3">
-                <span className="font-dm-mono text-[28px] leading-none text-charcoal">{points}</span>
-                <span className="font-dm-mono text-sm text-brown">/ {maxPoints} points</span>
-                {isPerfect && (
-                  <span className="font-dm-mono text-[9px] uppercase tracking-[0.2em] text-[#5a8a2e] ml-auto">
-                    Perfect
-                  </span>
-                )}
-              </div>
+            <h2 className="font-playfair text-[#1a1612] text-[48px] leading-[1.05] -tracking-[0.01em]">
+              {reviewResult.pizza.name}
+            </h2>
 
+            <div className="flex items-baseline gap-2 mt-3">
+              <span className="font-dm-mono text-[32px] leading-none text-[#1a1612]">{points}</span>
+              <span className="font-dm-mono text-sm text-[#6b4423]/70">/ {maxPoints} points</span>
+            </div>
+
+            <div className="mt-2 space-y-0.5">
               {wrongHits.length > 0 && (
-                <p className="font-dm-sans text-xs text-rust mt-1.5">
-                  {wrongHits.length} wrong {wrongHits.length === 1 ? 'pick' : 'picks'} · {wrongHits.length} {wrongHits.length === 1 ? 'point' : 'points'} deducted
+                <p className="font-dm-sans text-[11px] text-[#c44b2b]">
+                  {wrongHits.length} wrong {wrongHits.length === 1 ? 'pick' : 'picks'} — {wrongHits.length} {wrongHits.length === 1 ? 'point' : 'points'} deducted
                 </p>
               )}
               {missed.length > 0 && (
-                <p className="font-dm-sans text-xs text-[#9a7520] mt-0.5">
+                <p className="font-dm-sans text-[11px] text-[#9a6a10]">
                   {missed.length} ingredient{missed.length !== 1 ? 's' : ''} not selected
                 </p>
               )}
             </div>
+          </div>
 
-            {/* Color-coded grid */}
-            <div className="grid grid-cols-3 gap-2">
-              {options.map(ing => (
-                <div
-                  key={ing.name}
-                  className={cn(
-                    'border px-2 py-3 text-[11px] text-center leading-tight font-dm-sans',
-                    cardClass(ing.name)
-                  )}
-                >
-                  {ing.name}
-                </div>
-              ))}
-            </div>
+          {/* Color-coded grid */}
+          <div className="grid grid-cols-3 gap-2">
+            {options.map(ing => (
+              <div
+                key={ing.name}
+                className={cn(
+                  'border px-2.5 py-4 text-[11px] text-center leading-snug font-dm-sans transition-opacity',
+                  cardClass(ing.name)
+                )}
+              >
+                {ing.name}
+              </div>
+            ))}
+          </div>
 
-            {/* Legend */}
-            <div className="flex flex-wrap gap-x-5 gap-y-1.5">
-              {([
-                { dot: 'bg-[#5a8a2e]', label: 'Correct' },
-                { dot: 'bg-rust',       label: 'Wrong (−1 pt)' },
-                { dot: 'bg-gold',       label: 'Missed' },
-              ] as const).map(({ dot, label }) => (
-                <span key={label} className="flex items-center gap-1.5">
-                  <span className={`w-1.5 h-1.5 rounded-full ${dot} shrink-0`} />
-                  <span className="font-dm-mono text-[9px] uppercase tracking-[0.12em] text-brown">
-                    {label}
-                  </span>
+          {/* Legend */}
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            {([
+              { dot: 'bg-[#5a8a2e]', label: 'Correct' },
+              { dot: 'bg-[#c44b2b]', label: 'Wrong (−1)' },
+              { dot: 'bg-[#c8952a]', label: 'Missed' },
+              { dot: 'bg-[#1a1612]/20', label: 'Not on pizza' },
+            ] as const).map(({ dot, label }) => (
+              <span key={label} className="flex items-center gap-1.5">
+                <span className={`w-1.5 h-1.5 rounded-full ${dot} shrink-0`} />
+                <span className="font-dm-mono text-[9px] uppercase tracking-[0.1em] text-[#6b4423]/70">
+                  {label}
                 </span>
-              ))}
-            </div>
+              </span>
+            ))}
+          </div>
 
-            <div className="mt-auto pt-2">
-              <PrimaryButton onClick={next} variant="charcoal">
-                {idx + 1 >= order.length
-                  ? 'See Final Score'
-                  : `Next  ·  ${idx + 2} of ${order.length}`}
-              </PrimaryButton>
-            </div>
+          {/* Next */}
+          <div className="mt-auto">
+            <button
+              type="button"
+              onClick={next}
+              className="w-full bg-[#1a1612] text-[#f5f0e8] py-4 font-dm-mono text-[11px] uppercase tracking-[0.35em] hover:bg-[#2e2823] transition-colors cursor-pointer"
+            >
+              {idx + 1 >= order.length
+                ? 'See Final Score'
+                : `Next  ·  ${idx + 2} of ${order.length}`}
+            </button>
           </div>
         </div>
-      </div>
+      </>
     )
   }
 
@@ -443,87 +466,93 @@ export default function App() {
       .map(([id, count]) => ({ p: PIZZAS.find(x => x.id === id), count }))
       .filter((x): x is { p: Pizza; count: number } => x.p !== undefined)
 
-    return (
-      <div className="min-h-screen bg-cream">
-        <div className="max-w-[480px] mx-auto min-h-screen flex flex-col">
-          <Header />
+    return shell(
+      <>
+        <Header />
 
-          <div className="flex-1 flex flex-col px-6 py-8 gap-7">
+        <div className="flex-1 flex flex-col px-7 py-10 gap-9">
 
-            {/* Score block */}
-            <div className="pb-6 border-b border-charcoal/15">
-              <p className="font-dm-mono text-[10px] uppercase tracking-[0.2em] text-brown mb-3">
-                Quiz Complete
-              </p>
-              <h2 className="font-playfair text-charcoal text-[36px] leading-none">
-                {grade}
-              </h2>
-              <div className="flex items-baseline gap-3 mt-4">
-                <span className="font-dm-mono text-[52px] leading-none text-rust">{pct}%</span>
-              </div>
-              <p className="font-dm-sans text-sm text-brown mt-1">
-                {totalScore} out of {maxScore} points
-              </p>
-              <div className="mt-4 bg-charcoal/10 h-[3px]">
-                <div
-                  className="bg-rust h-[3px] transition-all duration-700"
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
+          {/* Score hero */}
+          <div className="border-b border-[#1a1612]/12 pb-8">
+            <Label>Quiz Complete</Label>
+            <h2 className="font-playfair text-[#1a1612] text-[42px] leading-tight mt-2">
+              {grade}
+            </h2>
+            <div className="mt-4 flex items-baseline gap-2">
+              <span className="font-dm-mono text-[56px] leading-none text-[#c44b2b]">{pct}%</span>
             </div>
+            <p className="font-dm-sans text-[#6b4423] text-sm mt-1">
+              {totalScore} out of {maxScore} points
+            </p>
+            <div className="mt-5 bg-[#1a1612]/10 h-[2px]">
+              <div
+                className="bg-[#c44b2b] h-[2px] transition-all duration-700"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </div>
 
-            {/* Session struggles */}
-            {sessionStruggles.length > 0 && (
-              <div className="space-y-4">
-                <p className="font-dm-mono text-[10px] uppercase tracking-[0.2em] text-brown">
-                  Review These
-                </p>
+          {/* Session struggles */}
+          {sessionStruggles.length > 0 && (
+            <div className="space-y-5">
+              <Label>Review These</Label>
+              <div className="space-y-5">
                 {sessionStruggles.map(r => (
                   <div key={r.pizza.id} className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                      <p className="font-playfair text-charcoal text-[17px]">{r.pizza.name}</p>
+                      <p className="font-playfair text-[#1a1612] text-[19px] leading-snug italic">
+                        {r.pizza.name}
+                      </p>
                       {r.missed.length > 0 && (
-                        <p className="font-dm-sans text-[11px] text-[#9a7520] mt-0.5 leading-snug">
+                        <p className="font-dm-sans text-[11px] text-[#9a6a10] mt-1 leading-snug">
                           Missed: {r.missed.join(', ')}
                         </p>
                       )}
                       {r.wrongHits.length > 0 && (
-                        <p className="font-dm-sans text-[11px] text-rust mt-0.5 leading-snug">
+                        <p className="font-dm-sans text-[11px] text-[#c44b2b] mt-0.5 leading-snug">
                           Wrong: {r.wrongHits.join(', ')}
                         </p>
                       )}
                     </div>
-                    <span className="font-dm-mono text-xs text-brown shrink-0 mt-0.5">
+                    <span className="font-dm-mono text-xs text-[#6b4423]/70 shrink-0 mt-0.5">
                       {r.points}/{r.maxPoints}
                     </span>
                   </div>
                 ))}
               </div>
-            )}
-
-            {/* All-time struggles */}
-            {topHistorical.length > 0 && (
-              <div className="space-y-3">
-                <p className="font-dm-mono text-[10px] uppercase tracking-[0.2em] text-brown">
-                  All-Time Weak Spots
-                </p>
-                {topHistorical.map(({ p, count }) => (
-                  <div key={p.id} className="flex items-center justify-between">
-                    <span className="font-dm-sans text-sm text-charcoal">{p.name}</span>
-                    <span className="font-dm-mono text-xs text-rust">{count}× missed</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="mt-auto pt-2">
-              <PrimaryButton onClick={startQuiz} variant="rust">
-                Play Again
-              </PrimaryButton>
             </div>
+          )}
+
+          {/* All-time struggles */}
+          {topHistorical.length > 0 && (
+            <>
+              <Ornament />
+              <div className="space-y-4">
+                <Label>All-Time Weak Spots</Label>
+                <div className="space-y-3">
+                  {topHistorical.map(({ p, count }) => (
+                    <div key={p.id} className="flex items-center justify-between">
+                      <span className="font-playfair text-[#1a1612] text-[16px] italic">{p.name}</span>
+                      <span className="font-dm-mono text-[10px] text-[#c44b2b]">{count}× missed</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Play again */}
+          <div className="mt-auto space-y-3">
+            <button
+              type="button"
+              onClick={startQuiz}
+              className="w-full border border-[#1a1612]/70 text-[#1a1612] py-4 font-dm-mono text-[11px] uppercase tracking-[0.35em] hover:bg-[#1a1612] hover:text-[#f5f0e8] transition-all duration-300 cursor-pointer"
+            >
+              Play Again
+            </button>
           </div>
         </div>
-      </div>
+      </>
     )
   }
 
