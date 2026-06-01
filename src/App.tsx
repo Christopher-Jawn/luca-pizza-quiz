@@ -1,30 +1,27 @@
 import { useState } from 'react'
 import { PIZZAS } from './data/pizzas'
 import type { Pizza, Ingredient } from './data/pizzas'
-import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
-// ─── Types ──────────────────────────────────────────────────────────────────
+// ─── Types ────────────────────────────────────────────────────────────────────
 
 type Phase = 'start' | 'question' | 'review' | 'final'
 
 interface PizzaResult {
   pizza: Pizza
-  correctHits: string[]   // correctly selected
-  wrongHits: string[]     // incorrectly selected (penalty)
-  missed: string[]        // correct but not selected
+  correctHits: string[]
+  wrongHits: string[]
+  missed: string[]
   points: number
   maxPoints: number
 }
 
-// ─── Constants ───────────────────────────────────────────────────────────────
+// ─── Constants ────────────────────────────────────────────────────────────────
 
 const LS_KEY = 'luca_quiz_struggles'
 const TARGET_OPTIONS = 12
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function shuffle<T>(arr: T[]): T[] {
   return [...arr].sort(() => Math.random() - 0.5)
@@ -34,7 +31,6 @@ function buildOptions(pizza: Pizza): Ingredient[] {
   const correctNames = new Set(pizza.ingredients.map(i => i.name))
   const seen = new Set(correctNames)
   const distractors: Ingredient[] = []
-
   for (const p of PIZZAS) {
     if (p.id === pizza.id) continue
     for (const ing of p.ingredients) {
@@ -44,7 +40,6 @@ function buildOptions(pizza: Pizza): Ingredient[] {
       }
     }
   }
-
   const needed = Math.max(0, TARGET_OPTIONS - pizza.ingredients.length)
   return shuffle([...pizza.ingredients, ...shuffle(distractors).slice(0, needed)])
 }
@@ -67,7 +62,65 @@ function persistStruggles(results: PizzaResult[]) {
   localStorage.setItem(LS_KEY, JSON.stringify(existing))
 }
 
-// ─── Component ───────────────────────────────────────────────────────────────
+// ─── Shared UI ────────────────────────────────────────────────────────────────
+
+function Header() {
+  return (
+    <header className="bg-charcoal px-6 py-5 shrink-0">
+      <p className="font-dm-mono text-gold text-[10px] uppercase tracking-[0.3em] mb-1">
+        Lancaster, PA
+      </p>
+      <h1 className="font-playfair text-cream text-[26px] leading-none">
+        Pizzeria <em>LUCA</em>
+      </h1>
+    </header>
+  )
+}
+
+function TypeBadge({ type }: { type: 'bianco' | 'rosso' }) {
+  return (
+    <span className={cn(
+      'font-dm-mono text-[9px] uppercase tracking-[0.2em] px-2 py-0.5 border',
+      type === 'bianco'
+        ? 'text-gold border-gold/50 bg-gold/10'
+        : 'text-rust border-rust/50 bg-rust/10'
+    )}>
+      {type}
+    </span>
+  )
+}
+
+function PrimaryButton({
+  onClick,
+  disabled,
+  children,
+  variant = 'rust',
+}: {
+  onClick: () => void
+  disabled?: boolean
+  children: React.ReactNode
+  variant?: 'rust' | 'charcoal'
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={cn(
+        'w-full py-4 text-sm font-medium uppercase tracking-[0.15em] font-dm-sans transition-colors',
+        disabled
+          ? 'bg-charcoal/10 text-charcoal/30 cursor-not-allowed'
+          : variant === 'rust'
+            ? 'bg-rust text-cream hover:bg-[#b03f21] cursor-pointer'
+            : 'bg-charcoal text-cream hover:bg-[#2d2823] cursor-pointer'
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
+// ─── App ──────────────────────────────────────────────────────────────────────
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>('start')
@@ -107,16 +160,7 @@ export default function App() {
     const wrongHits = [...selected].filter(n => !correct.has(n))
     const missed = [...correct].filter(n => !selected.has(n))
     const points = Math.max(0, correctHits.length - wrongHits.length)
-
-    const result: PizzaResult = {
-      pizza,
-      correctHits,
-      wrongHits,
-      missed,
-      points,
-      maxPoints: pizza.ingredients.length,
-    }
-
+    const result: PizzaResult = { pizza, correctHits, wrongHits, missed, points, maxPoints: pizza.ingredients.length }
     setResults(prev => [...prev, result])
     setReviewResult(result)
     setPhase('review')
@@ -135,213 +179,248 @@ export default function App() {
     }
   }
 
-  // ── Start ────────────────────────────────────────────────────────────────
+  // ── Start ──────────────────────────────────────────────────────────────────
 
   if (phase === 'start') {
     const savedStruggles = loadStruggles()
     const topStruggles = Object.entries(savedStruggles)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3)
-      .map(([id, count]) => ({ pizza: PIZZAS.find(p => p.id === id), count }))
-      .filter((x): x is { pizza: Pizza; count: number } => x.pizza !== undefined)
+      .map(([id, count]) => ({ p: PIZZAS.find(x => x.id === id), count }))
+      .filter((x): x is { p: Pizza; count: number } => x.p !== undefined)
 
     return (
-      <div className="min-h-screen bg-amber-50 flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardContent className="pt-8 pb-8 space-y-6 text-center">
+      <div className="min-h-screen bg-cream">
+        <div className="max-w-[480px] mx-auto min-h-screen flex flex-col">
+          <Header />
+
+          <div className="flex-1 flex flex-col px-6 py-8 gap-7">
+
             <div>
-              <div className="text-5xl mb-3">🍕</div>
-              <h1 className="text-3xl font-bold tracking-tight">Pizzeria Luca</h1>
-              <p className="text-muted-foreground mt-1 text-sm">How well do you know the menu?</p>
+              <h2 className="font-playfair text-charcoal text-[22px] leading-snug">
+                Can you name every<br />ingredient?
+              </h2>
+              <p className="font-dm-sans text-brown text-sm mt-2">
+                72-hour fermented dough · 15 handmade pizzas
+              </p>
             </div>
-            <p className="text-sm text-muted-foreground">
-              15 pizzas · select every ingredient · wrong picks subtract points
-            </p>
+
+            <div className="border-t border-charcoal/15" />
+
+            <div className="space-y-3">
+              <p className="font-dm-mono text-[10px] uppercase tracking-[0.2em] text-brown">
+                How it works
+              </p>
+              <ul className="space-y-2.5">
+                {[
+                  'A pizza name is shown',
+                  'Select every ingredient it contains',
+                  'Wrong picks deduct one point',
+                ].map(rule => (
+                  <li key={rule} className="flex items-start gap-3 font-dm-sans text-sm text-charcoal">
+                    <span className="mt-[7px] w-1 h-1 rounded-full bg-rust shrink-0" />
+                    {rule}
+                  </li>
+                ))}
+              </ul>
+            </div>
 
             {topStruggles.length > 0 && (
-              <div className="text-left rounded-lg bg-amber-100 px-4 py-3 space-y-2">
-                <p className="text-xs font-semibold text-amber-900 uppercase tracking-wide">
+              <div className="border border-charcoal/20 p-4 space-y-3">
+                <p className="font-dm-mono text-[10px] uppercase tracking-[0.2em] text-brown">
                   Your weak spots
                 </p>
-                {topStruggles.map(({ pizza: p, count }) => (
+                {topStruggles.map(({ p, count }) => (
                   <div key={p.id} className="flex items-center justify-between">
-                    <span className="text-sm text-amber-800">{p.name}</span>
-                    <Badge variant="outline" className="text-xs border-amber-400 text-amber-700">
-                      {count}× missed
-                    </Badge>
+                    <span className="font-dm-sans text-sm text-charcoal">{p.name}</span>
+                    <span className="font-dm-mono text-xs text-rust">{count}× missed</span>
                   </div>
                 ))}
               </div>
             )}
 
-            <Button size="lg" className="w-full" onClick={startQuiz}>
-              Start Quiz
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    )
-  }
-
-  // ── Question ─────────────────────────────────────────────────────────────
-
-  if (phase === 'question' && pizza) {
-    const progress = ((idx + 1) / order.length) * 100
-
-    return (
-      <div className="min-h-screen bg-amber-50 p-4">
-        <div className="max-w-2xl mx-auto space-y-4">
-
-          {/* Progress bar */}
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-muted-foreground shrink-0">
-              {idx + 1} / {order.length}
-            </span>
-            <div className="flex-1 bg-gray-200 rounded-full h-2">
-              <div
-                className="bg-primary h-2 rounded-full transition-all duration-300"
-                style={{ width: `${progress}%` }}
-              />
+            <div className="mt-auto">
+              <PrimaryButton onClick={startQuiz} variant="rust">
+                Begin Quiz
+              </PrimaryButton>
             </div>
-            <span className="text-xs font-medium shrink-0 tabular-nums">
-              {runningScore} / {runningMax} pts
-            </span>
           </div>
-
-          {/* Pizza header */}
-          <Card>
-            <CardContent className="py-6 text-center">
-              <div className="flex items-center justify-center gap-2 mb-2">
-                <Badge variant={pizza.type === 'bianco' ? 'secondary' : 'default'}>
-                  {pizza.type === 'bianco' ? 'BIANCO' : 'ROSSO'}
-                </Badge>
-                <span className="text-sm text-muted-foreground">${pizza.price}</span>
-              </div>
-              <h2 className="text-2xl font-bold">{pizza.name}</h2>
-              <p className="text-sm text-muted-foreground mt-2">
-                Select every ingredient that belongs on this pizza
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Ingredient grid */}
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-            {options.map(ing => (
-              <button
-                key={ing.name}
-                type="button"
-                onClick={() => toggle(ing.name)}
-                className={cn(
-                  'rounded-lg border-2 px-2 py-3 text-xs text-center leading-snug',
-                  'transition-all duration-150 cursor-pointer select-none',
-                  selected.has(ing.name)
-                    ? 'border-primary bg-primary/10 text-primary font-semibold'
-                    : 'border-border bg-white text-foreground hover:border-primary/40 hover:bg-primary/5'
-                )}
-              >
-                {ing.name}
-              </button>
-            ))}
-          </div>
-
-          <Button
-            className="w-full"
-            size="lg"
-            onClick={submit}
-            disabled={selected.size === 0}
-          >
-            Submit Answer
-          </Button>
         </div>
       </div>
     )
   }
 
-  // ── Review ───────────────────────────────────────────────────────────────
+  // ── Question ───────────────────────────────────────────────────────────────
+
+  if (phase === 'question' && pizza) {
+    const progress = ((idx + 1) / order.length) * 100
+
+    return (
+      <div className="min-h-screen bg-cream">
+        <div className="max-w-[480px] mx-auto min-h-screen flex flex-col">
+          <Header />
+
+          {/* Progress bar */}
+          <div className="bg-charcoal/8 h-[3px] shrink-0">
+            <div
+              className="bg-rust h-[3px] transition-all duration-500"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+
+          <div className="flex-1 flex flex-col px-6 py-5 gap-5">
+
+            {/* Counter + running score */}
+            <div className="flex items-center justify-between">
+              <span className="font-dm-mono text-[11px] uppercase tracking-[0.15em] text-brown">
+                Pizza {idx + 1} of {order.length}
+              </span>
+              <span className="font-dm-mono text-[11px] text-brown">
+                {runningScore} / {runningMax} pts
+              </span>
+            </div>
+
+            {/* Pizza title */}
+            <div className="pb-4 border-b border-charcoal/15">
+              <div className="flex items-center gap-2 mb-2">
+                <TypeBadge type={pizza.type} />
+                <span className="font-dm-mono text-[11px] text-brown">${pizza.price}</span>
+              </div>
+              <h2 className="font-playfair text-charcoal text-[32px] leading-none">
+                {pizza.name}
+              </h2>
+              <p className="font-dm-sans text-brown text-xs mt-2">
+                Select every ingredient on this pizza
+              </p>
+            </div>
+
+            {/* Ingredient grid */}
+            <div className="grid grid-cols-3 gap-2">
+              {options.map(ing => (
+                <button
+                  key={ing.name}
+                  type="button"
+                  onClick={() => toggle(ing.name)}
+                  className={cn(
+                    'border px-2 py-3 text-[11px] text-center leading-tight font-dm-sans',
+                    'transition-all duration-150 cursor-pointer select-none',
+                    selected.has(ing.name)
+                      ? 'bg-charcoal text-cream border-charcoal'
+                      : 'bg-cream text-charcoal border-charcoal/25 hover:border-charcoal/55 hover:bg-white/60'
+                  )}
+                >
+                  {ing.name}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-auto pt-2">
+              <PrimaryButton onClick={submit} disabled={selected.size === 0} variant="rust">
+                Submit Answer
+              </PrimaryButton>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Review ─────────────────────────────────────────────────────────────────
 
   if (phase === 'review' && reviewResult) {
     const { correctHits, wrongHits, missed, points, maxPoints } = reviewResult
     const isPerfect = wrongHits.length === 0 && missed.length === 0
 
     function cardClass(name: string): string {
-      if (correctHits.includes(name)) return 'border-green-500 bg-green-50 text-green-800'
-      if (wrongHits.includes(name))   return 'border-red-500 bg-red-50 text-red-800'
-      if (missed.includes(name))      return 'border-amber-400 bg-amber-50 text-amber-800'
-      return 'border-border bg-white/60 text-muted-foreground'
+      if (correctHits.includes(name)) return 'bg-[#edf5e1] border-[#5a8a2e] text-[#3a5a1c]'
+      if (wrongHits.includes(name))   return 'bg-rust/8 border-rust text-rust'
+      if (missed.includes(name))      return 'bg-gold/10 border-gold/70 text-[#7a5a10]'
+      return 'bg-cream/60 border-charcoal/12 text-charcoal/35'
     }
 
-    const resultIcon = isPerfect ? '🎉' : points === maxPoints ? '✅' : points > 0 ? '😅' : '😬'
-
     return (
-      <div className="min-h-screen bg-amber-50 p-4">
-        <div className="max-w-2xl mx-auto space-y-4">
+      <div className="min-h-screen bg-cream">
+        <div className="max-w-[480px] mx-auto min-h-screen flex flex-col">
+          <Header />
 
-          {/* Score card */}
-          <Card>
-            <CardContent className="py-6 text-center space-y-1">
-              <div className="text-4xl mb-2">{resultIcon}</div>
-              <h2 className="text-2xl font-bold">{reviewResult.pizza.name}</h2>
-              <p className="text-lg font-semibold">
-                {points} / {maxPoints}{' '}
-                <span className="text-sm font-normal text-muted-foreground">points</span>
-              </p>
+          <div className="flex-1 flex flex-col px-6 py-5 gap-5">
+
+            {/* Result header */}
+            <div className="pb-4 border-b border-charcoal/15">
+              <div className="flex items-center gap-2 mb-2">
+                <TypeBadge type={reviewResult.pizza.type} />
+              </div>
+              <h2 className="font-playfair text-charcoal text-[32px] leading-none">
+                {reviewResult.pizza.name}
+              </h2>
+
+              <div className="flex items-baseline gap-2 mt-3">
+                <span className="font-dm-mono text-[28px] leading-none text-charcoal">{points}</span>
+                <span className="font-dm-mono text-sm text-brown">/ {maxPoints} points</span>
+                {isPerfect && (
+                  <span className="font-dm-mono text-[9px] uppercase tracking-[0.2em] text-[#5a8a2e] ml-auto">
+                    Perfect
+                  </span>
+                )}
+              </div>
+
               {wrongHits.length > 0 && (
-                <p className="text-sm text-red-600">
-                  {wrongHits.length} wrong {wrongHits.length === 1 ? 'pick' : 'picks'} —{' '}
-                  {wrongHits.length} {wrongHits.length === 1 ? 'point' : 'points'} deducted
+                <p className="font-dm-sans text-xs text-rust mt-1.5">
+                  {wrongHits.length} wrong {wrongHits.length === 1 ? 'pick' : 'picks'} · {wrongHits.length} {wrongHits.length === 1 ? 'point' : 'points'} deducted
                 </p>
               )}
               {missed.length > 0 && (
-                <p className="text-sm text-amber-600">
-                  {missed.length} ingredient{missed.length !== 1 ? 's' : ''} missed
+                <p className="font-dm-sans text-xs text-[#9a7520] mt-0.5">
+                  {missed.length} ingredient{missed.length !== 1 ? 's' : ''} not selected
                 </p>
               )}
-              {isPerfect && (
-                <p className="text-sm text-green-600 font-medium">Perfect!</p>
-              )}
-            </CardContent>
-          </Card>
+            </div>
 
-          {/* Color-coded grid */}
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-            {options.map(ing => (
-              <div
-                key={ing.name}
-                className={cn(
-                  'rounded-lg border-2 px-2 py-3 text-xs text-center leading-snug',
-                  cardClass(ing.name)
-                )}
-              >
-                {ing.name}
-              </div>
-            ))}
+            {/* Color-coded grid */}
+            <div className="grid grid-cols-3 gap-2">
+              {options.map(ing => (
+                <div
+                  key={ing.name}
+                  className={cn(
+                    'border px-2 py-3 text-[11px] text-center leading-tight font-dm-sans',
+                    cardClass(ing.name)
+                  )}
+                >
+                  {ing.name}
+                </div>
+              ))}
+            </div>
+
+            {/* Legend */}
+            <div className="flex flex-wrap gap-x-5 gap-y-1.5">
+              {([
+                { dot: 'bg-[#5a8a2e]', label: 'Correct' },
+                { dot: 'bg-rust',       label: 'Wrong (−1 pt)' },
+                { dot: 'bg-gold',       label: 'Missed' },
+              ] as const).map(({ dot, label }) => (
+                <span key={label} className="flex items-center gap-1.5">
+                  <span className={`w-1.5 h-1.5 rounded-full ${dot} shrink-0`} />
+                  <span className="font-dm-mono text-[9px] uppercase tracking-[0.12em] text-brown">
+                    {label}
+                  </span>
+                </span>
+              ))}
+            </div>
+
+            <div className="mt-auto pt-2">
+              <PrimaryButton onClick={next} variant="charcoal">
+                {idx + 1 >= order.length
+                  ? 'See Final Score'
+                  : `Next  ·  ${idx + 2} of ${order.length}`}
+              </PrimaryButton>
+            </div>
           </div>
-
-          {/* Legend */}
-          <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded border-2 border-green-500 bg-green-50 inline-block" />
-              Correct pick
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded border-2 border-red-500 bg-red-50 inline-block" />
-              Wrong pick (−1 pt)
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded border-2 border-amber-400 bg-amber-50 inline-block" />
-              Missed
-            </span>
-          </div>
-
-          <Button className="w-full" size="lg" onClick={next}>
-            {idx + 1 >= order.length ? 'See Final Results' : `Next Pizza → (${idx + 2}/${order.length})`}
-          </Button>
         </div>
       </div>
     )
   }
 
-  // ── Final ────────────────────────────────────────────────────────────────
+  // ── Final ──────────────────────────────────────────────────────────────────
 
   if (phase === 'final') {
     const totalScore = results.reduce((s, r) => s + r.points, 0)
@@ -355,99 +434,94 @@ export default function App() {
       pct >= 40 ? 'Kitchen Apprentice' :
                   'Pizza Rookie'
 
-    const gradeEmoji = pct >= 90 ? '👨‍🍳' : pct >= 75 ? '🍕' : pct >= 60 ? '😊' : pct >= 40 ? '📚' : '🫣'
-
     const sessionStruggles = results.filter(r => r.wrongHits.length > 0 || r.missed.length > 0)
 
     const savedStruggles = loadStruggles()
     const topHistorical = Object.entries(savedStruggles)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5)
-      .map(([id, count]) => ({ pizza: PIZZAS.find(p => p.id === id), count }))
-      .filter((x): x is { pizza: Pizza; count: number } => x.pizza !== undefined)
+      .map(([id, count]) => ({ p: PIZZAS.find(x => x.id === id), count }))
+      .filter((x): x is { p: Pizza; count: number } => x.p !== undefined)
 
     return (
-      <div className="min-h-screen bg-amber-50 flex items-center justify-center p-4">
-        <div className="w-full max-w-md space-y-4">
+      <div className="min-h-screen bg-cream">
+        <div className="max-w-[480px] mx-auto min-h-screen flex flex-col">
+          <Header />
 
-          {/* Score summary */}
-          <Card>
-            <CardContent className="pt-8 pb-6 text-center space-y-3">
-              <div className="text-5xl">{gradeEmoji}</div>
-              <div>
-                <h1 className="text-2xl font-bold">{grade}</h1>
-                <p className="text-muted-foreground text-sm mt-0.5">Quiz Complete</p>
+          <div className="flex-1 flex flex-col px-6 py-8 gap-7">
+
+            {/* Score block */}
+            <div className="pb-6 border-b border-charcoal/15">
+              <p className="font-dm-mono text-[10px] uppercase tracking-[0.2em] text-brown mb-3">
+                Quiz Complete
+              </p>
+              <h2 className="font-playfair text-charcoal text-[36px] leading-none">
+                {grade}
+              </h2>
+              <div className="flex items-baseline gap-3 mt-4">
+                <span className="font-dm-mono text-[52px] leading-none text-rust">{pct}%</span>
               </div>
-              <div className="text-5xl font-bold tabular-nums">{pct}%</div>
-              <p className="text-sm text-muted-foreground">
+              <p className="font-dm-sans text-sm text-brown mt-1">
                 {totalScore} out of {maxScore} points
               </p>
-              <div className="w-full bg-gray-200 rounded-full h-2.5">
+              <div className="mt-4 bg-charcoal/10 h-[3px]">
                 <div
-                  className="bg-primary h-2.5 rounded-full transition-all duration-700"
+                  className="bg-rust h-[3px] transition-all duration-700"
                   style={{ width: `${pct}%` }}
                 />
               </div>
-            </CardContent>
-          </Card>
+            </div>
 
-          {/* Session struggles */}
-          {sessionStruggles.length > 0 && (
-            <Card>
-              <CardContent className="pt-4 pb-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">
-                  Review these
+            {/* Session struggles */}
+            {sessionStruggles.length > 0 && (
+              <div className="space-y-4">
+                <p className="font-dm-mono text-[10px] uppercase tracking-[0.2em] text-brown">
+                  Review These
                 </p>
-                <div className="space-y-3">
-                  {sessionStruggles.map(r => (
-                    <div key={r.pizza.id} className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium truncate">{r.pizza.name}</p>
-                        {r.missed.length > 0 && (
-                          <p className="text-xs text-amber-600 leading-snug mt-0.5">
-                            Missed: {r.missed.join(', ')}
-                          </p>
-                        )}
-                        {r.wrongHits.length > 0 && (
-                          <p className="text-xs text-red-600 leading-snug mt-0.5">
-                            Wrong: {r.wrongHits.join(', ')}
-                          </p>
-                        )}
-                      </div>
-                      <span className="text-sm text-muted-foreground shrink-0 tabular-nums">
-                        {r.points}/{r.maxPoints}
-                      </span>
+                {sessionStruggles.map(r => (
+                  <div key={r.pizza.id} className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="font-playfair text-charcoal text-[17px]">{r.pizza.name}</p>
+                      {r.missed.length > 0 && (
+                        <p className="font-dm-sans text-[11px] text-[#9a7520] mt-0.5 leading-snug">
+                          Missed: {r.missed.join(', ')}
+                        </p>
+                      )}
+                      {r.wrongHits.length > 0 && (
+                        <p className="font-dm-sans text-[11px] text-rust mt-0.5 leading-snug">
+                          Wrong: {r.wrongHits.join(', ')}
+                        </p>
+                      )}
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
+                    <span className="font-dm-mono text-xs text-brown shrink-0 mt-0.5">
+                      {r.points}/{r.maxPoints}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
 
-          {/* All-time weak spots */}
-          {topHistorical.length > 0 && (
-            <Card>
-              <CardContent className="pt-4 pb-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">
-                  All-time weak spots
+            {/* All-time struggles */}
+            {topHistorical.length > 0 && (
+              <div className="space-y-3">
+                <p className="font-dm-mono text-[10px] uppercase tracking-[0.2em] text-brown">
+                  All-Time Weak Spots
                 </p>
-                <div className="space-y-2">
-                  {topHistorical.map(({ pizza: p, count }) => (
-                    <div key={p.id} className="flex items-center justify-between">
-                      <span className="text-sm">{p.name}</span>
-                      <Badge variant="outline" className="text-xs">
-                        struggled {count}×
-                      </Badge>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
+                {topHistorical.map(({ p, count }) => (
+                  <div key={p.id} className="flex items-center justify-between">
+                    <span className="font-dm-sans text-sm text-charcoal">{p.name}</span>
+                    <span className="font-dm-mono text-xs text-rust">{count}× missed</span>
+                  </div>
+                ))}
+              </div>
+            )}
 
-          <Button className="w-full" size="lg" onClick={startQuiz}>
-            Play Again
-          </Button>
+            <div className="mt-auto pt-2">
+              <PrimaryButton onClick={startQuiz} variant="rust">
+                Play Again
+              </PrimaryButton>
+            </div>
+          </div>
         </div>
       </div>
     )

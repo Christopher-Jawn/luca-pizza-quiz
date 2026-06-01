@@ -46,6 +46,16 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+
+    /* ─── Pizzeria Luca brand ───────────────────── */
+    --color-charcoal: #1a1612;
+    --color-cream: #f5f0e8;
+    --color-rust: #c44b2b;
+    --color-gold: #c8952a;
+    --color-brown: #6b4423;
+    --font-playfair: 'Playfair Display', serif;
+    --font-dm-sans: 'DM Sans', sans-serif;
+    --font-dm-mono: 'DM Mono', monospace;
 }
 
 :root {
