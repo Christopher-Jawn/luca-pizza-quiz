@@ -123,7 +123,6 @@ export default function App() {
 
   const pizza = order[idx]
   const runningScore = results.reduce((s, r) => s + r.points, 0)
-  const runningMax = results.reduce((s, r) => s + r.maxPoints, 0)
 
   function startQuiz() {
     const pizzas = shuffle(PIZZAS)
